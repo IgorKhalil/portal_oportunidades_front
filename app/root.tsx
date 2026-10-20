@@ -1,6 +1,6 @@
 import { configureTracking } from "@agent-native/core/client/analytics";
 import { appPath } from "@agent-native/core/client/api-path";
-import { ClientOnly } from "@agent-native/core/client/ui";
+import { ClientOnly } from "@agent-native/toolkit/app/shared/ClientOnly";
 import { useDbSync } from "@agent-native/core/client/hooks";
 import { createAgentNativeQueryClient } from "@agent-native/core/client/hooks";
 import { getThemeInitScript } from "@agent-native/core/client/ui";

@@ -38,14 +38,20 @@ visual direction — read and preserve them on every subsequent build; do not
 re-derive a new direction. The first UI pass must fill these fields in as
 part of that build, not leave them as an empty template.
 
-- Product mode: `operate` | `read` | `persuade` | `experience`
-- Audience and cadence:
-- Visual world (name + the feeling it creates):
-- Palette family + neutral undertone:
-- Type treatment:
-- Composition:
-- Shape language:
-- Anti-references (defaults this app must not drift toward):
+- Product mode: `operate` (recruiter and administrator pipelines) with a `read` public discovery surface
+- Audience and cadence: UFMA students who check listings several times a week, recruiters (companies, professors, academic leagues) who post and manage candidates, and administrators who approve postings and users
+- Visual world (name + the feeling it creates): "Acervo Institucional", an academic-institutional look that feels official, trustworthy and calm, with deep university blue and warm gold accents
+- Palette family + neutral undertone: UFMA blue `#071D41` as the dark anchor, teal `#0AB0AB` for primary actions, crimson `#8C0333` reserved for alerts and irreversible warnings, gold `#D3AA6E` as a secondary accent, creme `#F4ECE0` background (warm neutral), white cards, slate text `#1E293B` and muted `#64748B`
+- Type treatment: a single sans-serif family with strong weight contrast for headings (bold, tight leading), regular body at 15-16px, muted secondary text, and `text-sm` labels. Hierarchy comes from weight and size, not color.
+- Composition: a navy header bar with the UFMA mark, a role-based nav and the high-contrast switch; content sits in a max-width column. Discovery uses a hero banner over a filter panel and a card grid. Detail pages split into content and a sticky aside with the primary action. Management screens use full-width tables and kanban-style stage columns.
+- Shape language: moderate radii (`rounded-md` controls, `rounded-xl` cards), 1px neutral borders in normal mode and 2px solid white borders in high contrast, no decorative shadows.
+- Anti-references (defaults this app must not drift toward): generic gray SaaS dashboards, purple/indigo gradients, glassmorphism and blurred backdrops, decorative illustrations with no institutional role, and low-contrast pale text on white.
+
+### High-contrast mode
+
+- Triggered by the global "Alto contraste" switch in the header and persisted per browser.
+- Background `#000000`, text `#FFFFFF`, primary actions and links `#FFFF00`, cyan `#00FFFF` for focus accents, and 2px solid `#FFFFFF` borders and dividers.
+- Keyboard focus is always visible; never remove the focus ring.
 
 ## Agent-Native is structural, not visual
 

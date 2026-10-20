@@ -1,4 +1,4 @@
-import { useActionMutation, useActionQuery } from "@agent-native/core/client";
+import { useActionMutation, useActionQuery } from "@agent-native/core/client/hooks";
 import { IconShare } from "@tabler/icons-react";
 import { useState } from "react";
 import { useParams } from "react-router";

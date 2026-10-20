@@ -1,4 +1,4 @@
-import { useActionQuery } from "@agent-native/core/client";
+import { useActionQuery } from "@agent-native/core/client/hooks";
 import { Link } from "react-router";
 
 import { ApplicationStatusBadge } from "@/components/ufma/status-badges";
