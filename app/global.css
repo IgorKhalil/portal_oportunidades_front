@@ -6,38 +6,90 @@
 @source "./**/*.{ts,tsx}";
 
 :root {
-  --background: 0 0% 100%;
-  --foreground: 0 0% 10%;
+  --background: 36 48% 92%;
+  --foreground: 217 33% 17%;
   --card: 0 0% 100%;
-  --card-foreground: 0 0% 10%;
+  --card-foreground: 217 33% 17%;
   --popover: 0 0% 100%;
-  --popover-foreground: 0 0% 10%;
-  --primary: 0 0% 15%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 0 0% 95%;
-  --secondary-foreground: 0 0% 15%;
-  --muted: 0 0% 95%;
-  --muted-foreground: 0 0% 45%;
-  --accent: 0 0% 95%;
-  --accent-foreground: 0 0% 15%;
-  --destructive: 0 91% 71%;
-  --destructive-foreground: 0 0% 98%;
-  --border: 0 0% 90%;
-  --input: 0 0% 90%;
-  --ring: 0 0% 40%;
-  --radius: 0.5rem;
-  --sidebar-background: 0 0% 97%;
-  --sidebar-foreground: 0 0% 45%;
-  --sidebar-primary: 0 0% 15%;
+  --popover-foreground: 217 33% 17%;
+  --primary: 178 89% 36%;
+  --primary-foreground: 217 81% 14%;
+  --secondary: 217 81% 14%;
+  --secondary-foreground: 0 0% 100%;
+  --muted: 36 40% 86%;
+  --muted-foreground: 215 16% 47%;
+  --accent: 38 52% 65%;
+  --accent-foreground: 217 81% 14%;
+  --destructive: 339 96% 28%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 37 27% 81%;
+  --input: 37 27% 81%;
+  --ring: 178 89% 36%;
+  --radius: 0.75rem;
+  --ufma-navy: 217 81% 14%;
+  --ufma-navy-foreground: 0 0% 100%;
+  --ufma-crimson: 339 96% 28%;
+  --ufma-gold: 38 52% 65%;
+  --sidebar-background: 36 48% 92%;
+  --sidebar-foreground: 215 16% 47%;
+  --sidebar-primary: 217 81% 14%;
   --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 0 0% 95%;
-  --sidebar-accent-foreground: 0 0% 15%;
-  --sidebar-border: 0 0% 90%;
-  --sidebar-ring: 0 0% 40%;
+  --sidebar-accent: 36 40% 86%;
+  --sidebar-accent-foreground: 217 81% 14%;
+  --sidebar-border: 37 27% 81%;
+  --sidebar-ring: 178 89% 36%;
   --chat-sidebar-width: 17.25rem;
   --chat-sidebar-content-inset: 0.5rem;
   --chat-sidebar-row-padding: 0.75rem;
   --chat-sidebar-title-fade: 1.25rem;
+}
+
+.high-contrast {
+  --background: 0 0% 0%;
+  --foreground: 0 0% 100%;
+  --card: 0 0% 0%;
+  --card-foreground: 0 0% 100%;
+  --popover: 0 0% 0%;
+  --popover-foreground: 0 0% 100%;
+  --primary: 60 100% 50%;
+  --primary-foreground: 0 0% 0%;
+  --secondary: 0 0% 0%;
+  --secondary-foreground: 0 0% 100%;
+  --muted: 0 0% 10%;
+  --muted-foreground: 0 0% 100%;
+  --accent: 180 100% 50%;
+  --accent-foreground: 0 0% 0%;
+  --destructive: 60 100% 50%;
+  --destructive-foreground: 0 0% 0%;
+  --border: 0 0% 100%;
+  --input: 0 0% 100%;
+  --ring: 60 100% 50%;
+  --ufma-navy: 0 0% 0%;
+  --ufma-navy-foreground: 0 0% 100%;
+  --ufma-crimson: 60 100% 50%;
+  --ufma-gold: 180 100% 50%;
+  --sidebar-background: 0 0% 0%;
+  --sidebar-foreground: 0 0% 100%;
+  --sidebar-primary: 60 100% 50%;
+  --sidebar-primary-foreground: 0 0% 0%;
+  --sidebar-accent: 0 0% 10%;
+  --sidebar-accent-foreground: 0 0% 100%;
+  --sidebar-border: 0 0% 100%;
+  --sidebar-ring: 60 100% 50%;
+}
+
+.high-contrast * {
+  border-width: 2px;
+}
+
+.high-contrast a {
+  color: hsl(180 100% 50%);
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 2px;
 }
 
 .chat-layout-shell {
