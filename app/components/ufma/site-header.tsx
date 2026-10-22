@@ -28,7 +28,7 @@ export function SiteHeader() {
     <header className="border-b border-border bg-[hsl(var(--ufma-navy))] text-[hsl(var(--ufma-navy-foreground))]">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-6 py-3">
         <Link to="/" className="flex items-center gap-2 font-bold">
-          <span className="m-1px bg-[hsl(var(--ufma-green))] flex h-9 w-9 items-center justify-center rounded-md text-xs font-extrabold text-[hsl(var(--primary-foreground))]">
+          <span className="m-px bg-[hsl(var(--ufma-green))] flex h-9 w-9 items-center justify-center rounded-md text-xs font-extrabold text-[hsl(var(--primary-foreground))]">
             UFMA
           </span>
           <span className="leading-tight">
