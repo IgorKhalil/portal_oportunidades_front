@@ -13,8 +13,8 @@
   --popover: 0 0% 100%;
   --popover-foreground: 217 33% 17%;
   --primary: 178 89% 36%;
-  --primary-foreground: 339 96% 28%;
-  --secondary: 339 96% 28%;
+  --primary-foreground: 217 81% 14%;
+  --secondary: 217 81% 14%;
   --secondary-foreground: 0 0% 100%;
   --muted: 36 40% 86%;
   --muted-foreground: 215 16% 47%;
@@ -26,13 +26,13 @@
   --input: 37 27% 81%;
   --ring: 178 89% 36%;
   --radius: 0.75rem;
-  --ufma-navy: 339 96% 28%;
+  --ufma-navy: hsl(216.89, 80.9%, 39.02%);
   --ufma-navy-foreground: 0 0% 100%;
   --ufma-crimson: 339 96% 28%;
   --ufma-gold: 38 52% 65%;
   --sidebar-background: 36 48% 92%;
   --sidebar-foreground: 215 16% 47%;
-  --sidebar-primary: 339 96% 28%;
+  --sidebar-primary: 217 81% 14%;
   --sidebar-primary-foreground: 0 0% 100%;
   --sidebar-accent: 36 40% 86%;
   --sidebar-accent-foreground: 217 81% 14%;
