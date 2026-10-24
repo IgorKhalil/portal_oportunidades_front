@@ -44,6 +44,12 @@ export const PROFILE_ROLE_LABEL: Record<string, string> = {
   administrador: "Administrador",
 };
 
+export const PROFILE_STATUS_LABEL: Record<string, string> = {
+  ativo: "Ativo",
+  pendente: "Pendente",
+  suspenso: "Suspenso",
+};
+
 export const ROLE_VIEW_LABEL: Record<DemoRole, string> = {
   visitante: "Visitante",
   aluno: "Aluno",

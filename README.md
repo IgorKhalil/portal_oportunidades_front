@@ -83,7 +83,7 @@ corepack enable
    pnpm dev
    ```
 
-O comando de desenvolvimento usa o Agent-Native/Vite. A porta padrão é **3000**; consulte a saída do terminal caso esteja ocupada ou tenha sido configurada de outra forma.
+O comando de desenvolvimento usa o Agent-Native/Vite. Por padrão, o servidor local inicia em **http://localhost:8080**; consulte a saída do terminal caso a porta esteja ocupada ou tenha sido configurada de outra forma.
 
 ## Comandos disponíveis
 
@@ -119,3 +119,14 @@ Em ambientes de produção, configure `DATABASE_URL` para apontar para um Postgr
 ## Variáveis de ambiente
 
 Consulte `.env.example` para o modelo. A configuração local usa PGlite sem exigir `DATABASE_URL`. Em produção, use uma URL de PostgreSQL persistente; mantenha segredos, como `BETTER_AUTH_SECRET`, somente na configuração protegida do ambiente de execução.
+
+## Dados de demonstração (branch `debug`)
+
+As migrações incluem oportunidades, candidaturas em diferentes etapas e perfis fictícios para exercitar os fluxos do portal. Na branch `debug`, o `.env.example` desativa a autenticação somente para desenvolvimento local; depois de copiar esse arquivo e executar as migrações, escolha Aluno, Recrutador ou Administrador em **Visualizar como** no cabeçalho.
+
+- Oportunidade `o7` (IC) tem candidatos em análise, entrevista, aprovados e reprovados. No modo Recrutador, selecione Lucas Ferreira e avance de fase para ver o alerta e testar a reprovação automática dos demais candidatos ainda em análise.
+- A oportunidade `o8` aguarda aprovação administrativa.
+- O perfil `p14` está pendente para exercitar a gestão de usuários.
+- A oportunidade `o10` oferece outro funil de estágio para testar etapas adicionais.
+
+Os dados são fictícios e ficam no banco PGlite local. `AUTH_DISABLED=true` é apenas para demonstração local; não use essa configuração em produção.

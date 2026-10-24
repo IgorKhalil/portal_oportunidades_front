@@ -18,7 +18,7 @@ export default defineAction({
     bio: z.string().optional(),
     skills: z.string().optional(),
     role: z.enum(["aluno", "recrutador", "administrador"]).optional(),
-    status: z.enum(["ativo", "suspenso"]).optional(),
+    status: z.enum(["ativo", "pendente", "suspenso"]).optional(),
   }),
   run: async ({ id, ...fields }) => {
     if (!getRequestUserEmail()) fail("Not authenticated", { statusCode: 401 });

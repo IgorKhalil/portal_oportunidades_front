@@ -6,7 +6,7 @@ import { Link } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PROFILE_ROLE_LABEL } from "@/lib/ufma";
+import { PROFILE_ROLE_LABEL, PROFILE_STATUS_LABEL } from "@/lib/ufma";
 
 export function meta() {
   return [{ title: "Usuários — UFMA" }];
@@ -59,8 +59,8 @@ export default function AdminUsersRoute() {
                     <TableCell>{user.email}</TableCell>
                     <TableCell>{PROFILE_ROLE_LABEL[user.role] ?? user.role}</TableCell>
                     <TableCell>
-                      <Badge variant={user.status === "ativo" ? "secondary" : "destructive"}>
-                        {user.status === "ativo" ? "Ativo" : "Suspenso"}
+                      <Badge variant={user.status === "ativo" ? "secondary" : user.status === "pendente" ? "outline" : "destructive"}>
+                        {PROFILE_STATUS_LABEL[user.status] ?? user.status}
                       </Badge>
                     </TableCell>
                     <TableCell>

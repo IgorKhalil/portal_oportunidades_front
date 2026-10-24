@@ -15,6 +15,13 @@
       "when": 1792503945000,
       "tag": "0001_seed_o6_candidates",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792771200000,
+      "tag": "0002_debug_demo_data",
+      "breakpoints": true
     }
   ]
 }

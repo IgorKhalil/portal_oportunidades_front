@@ -34,7 +34,7 @@ function UserForm({ user }: { user: ProfileRow }) {
     update.mutate({
       id: user.id,
       role: role as "aluno" | "recrutador" | "administrador",
-      status: active ? "ativo" : "suspenso",
+      status: active ? "ativo" : user.status === "pendente" ? "pendente" : "suspenso",
     });
   };
 
@@ -64,8 +64,9 @@ function UserForm({ user }: { user: ProfileRow }) {
         <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-4">
           <div>
             <Label htmlFor="active" className="text-base font-semibold">Conta ativa</Label>
+            {user.status === "pendente" && !active ? <p className="text-sm font-medium text-foreground">Cadastro pendente de revisão administrativa.</p> : null}
             <p className="text-sm text-muted-foreground">
-              {active ? "O usuário pode acessar a plataforma." : "Acesso suspenso até nova ativação."}
+              {user.status === "pendente" && !active ? "O cadastro aguarda revisão administrativa." : active ? "O usuário pode acessar a plataforma." : "Acesso suspenso até nova ativação."}
             </p>
           </div>
           <Switch id="active" checked={active} onCheckedChange={setActive} />
