@@ -1,31 +1,17 @@
 {
-  "extends": "@agent-native/core/tsconfig.base.json",
   "compilerOptions": {
-    "ignoreDeprecations": "6.0",
-    "rootDirs": [
-      ".",
-      "./.react-router/types"
-    ],
-    "paths": {
-      "*": [
-        "./*"
-      ],
-      "@/*": [
-        "./app/*"
-      ],
-      "@shared/*": [
-        "./shared/*"
-      ]
-    }
+    "target": "ES2022",
+    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "types": ["node", "vite/client"],
+    "paths": { "@/*": ["./app/*"], "@shared/*": ["./shared/*"] }
   },
-  "include": [
-    "app/**/*",
-    "server/**/*",
-    "shared/**/*",
-    "scripts/**/*",
-    "vite.config.ts",
-    "react-router.config.ts",
-    ".react-router/types/**/*",
-    ".generated/**/*"
-  ]
+  "include": ["app/**/*", "vite.config.ts", "react-router.config.ts"]
 }

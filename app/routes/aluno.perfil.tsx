@@ -1,4 +1,4 @@
-import { useActionMutation, useActionQuery } from "@agent-native/core/client/hooks";
+import { useStudentProfile, useUpdateStudentProfile } from "@/hooks/use-portal-data";
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -12,15 +12,16 @@ export function meta() {
 }
 
 export default function StudentProfileRoute() {
-  const { data: students, isLoading } = useActionQuery("list-profiles", { role: "aluno" });
-  const student = students?.[0];
-  if (isLoading || !student) return <p className="p-10 text-muted-foreground">Carregando...</p>;
+  const { data: student, isLoading, isError, error } = useStudentProfile();
+  if (isLoading || (!student && !isError)) return <p className="p-10 text-muted-foreground">Carregando...</p>;
+  if (isError) return <p role="alert" className="p-10 text-destructive">{error.message}</p>;
+  if (!student) return <p className="p-10 text-muted-foreground">Perfil de aluno indisponível.</p>;
   return <StudentProfileForm key={student.id} profile={student} />;
 }
 
 function StudentProfileForm({ profile }: { profile: ProfileRow }) {
   const [saved, setSaved] = useState(false);
-  const update = useActionMutation("update-profile", {
+  const update = useUpdateStudentProfile({
     onSuccess: () => setSaved(true),
   });
 
@@ -29,12 +30,14 @@ function StudentProfileForm({ profile }: { profile: ProfileRow }) {
     const form = new FormData(e.currentTarget);
     setSaved(false);
     update.mutate({
-      id: profile.id,
-      name: String(form.get("name") ?? ""),
+          registrationNumber: profile.registrationNumber ?? "",
+          semester: profile.semester ?? null,
       phone: String(form.get("phone") ?? ""),
       course: String(form.get("course") ?? ""),
-      bio: String(form.get("bio") ?? ""),
+      summary: String(form.get("bio") ?? ""),
       skills: String(form.get("skills") ?? ""),
+          interests: profile.interests ?? "",
+          experiences: profile.experiences ?? [],
     });
   };
 
@@ -45,8 +48,9 @@ function StudentProfileForm({ profile }: { profile: ProfileRow }) {
       <form onSubmit={submit} className="mt-6 grid gap-6 rounded-xl border border-border bg-card p-6">
         <fieldset className="grid gap-4 sm:grid-cols-2">
           <legend className="mb-2 text-base font-semibold text-foreground">Dados pessoais e contato</legend>
-          <div className="grid gap-1.5"><Label htmlFor="name">Nome completo</Label><Input id="name" name="name" defaultValue={profile.name} required /></div>
+          <div className="grid gap-1.5"><Label htmlFor="name">Nome completo</Label><Input id="name" value={profile.name} readOnly disabled /></div>
           <div className="grid gap-1.5"><Label htmlFor="email">E-mail institucional</Label><Input id="email" value={profile.email} readOnly disabled /></div>
+          <div className="grid gap-1.5"><Label htmlFor="registrationNumber">Matrícula</Label><Input id="registrationNumber" value={profile.registrationNumber ?? ""} readOnly disabled /></div>
           <div className="grid gap-1.5"><Label htmlFor="phone">Telefone</Label><Input id="phone" name="phone" defaultValue={profile.phone} /></div>
         </fieldset>
         <fieldset className="grid gap-4">

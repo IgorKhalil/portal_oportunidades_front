@@ -53,16 +53,6 @@ part of that build, not leave them as an empty template.
 - Background `#000000`, text `#FFFFFF`, primary actions and links `#FFFF00`, cyan `#00FFFF` for focus accents, and 2px solid `#FFFFFF` borders and dividers.
 - Keyboard focus is always visible; never remove the focus ring.
 
-## Agent-Native is structural, not visual
-
-This shell already meets the Agent-Native contract: data in SQL, actions as the
-single source of truth, application state for navigation/selection, and
-real-time sync. **Chat and the agent rail are opt-in, not default.** Build the
-product UI first. Add an `AgentSidebar`, a full-page chat route, or
-`sendToAgentChat` handoffs only when the user asks for agent interaction — and
-when you do, follow `agent-native-toolkit` and `frontend-design` → Agent
-Surface And Page Boundaries so the surfaces are wired correctly.
-
 ## Guardrails
 
 - Keep semantic token names and shared component seams intact; express the

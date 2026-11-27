@@ -1,0 +1,11 @@
+node_modules
+.git
+.env
+.env.*
+!.env.example
+.react-router
+.output
+build
+dist
+coverage
+*.log

@@ -1,0 +1,17 @@
+services:
+  frontend:
+    build:
+      context: .
+    ports:
+      - "127.0.0.1:3000:8080"
+    environment:
+      PORTAL_BACKEND_URL: ${PORTAL_BACKEND_DOCKER_URL:-http://host.docker.internal:8080}
+      VITE_USE_POLLING: "true"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - .:/app
+      - frontend_node_modules_v2:/app/node_modules
+
+volumes:
+  frontend_node_modules_v2:

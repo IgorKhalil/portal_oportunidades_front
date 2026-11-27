@@ -1,4 +1,4 @@
-import { useActionMutation, useActionQuery } from "@agent-native/core/client/hooks";
+import { useCatalogItems, useRecruiterProfile, useUpdateRecruiterProfile } from "@/hooks/use-portal-data";
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -11,18 +11,18 @@ export function meta() {
   return [{ title: "Perfil do recrutador — UFMA" }];
 }
 
-const RECRUITER_TYPES = ["Empresa", "Professor", "Liga Acadêmica", "Setor UFMA"];
-
 export default function RecruiterProfileRoute() {
-  const { data: recruiters, isLoading } = useActionQuery("list-profiles", { role: "recrutador" });
-  const recruiter = recruiters?.[0];
-  if (isLoading || !recruiter) return <p className="p-10 text-muted-foreground">Carregando...</p>;
+  const { data: recruiter, isLoading, isError, error } = useRecruiterProfile();
+  if (isLoading || (!recruiter && !isError)) return <p className="p-10 text-muted-foreground">Carregando...</p>;
+  if (isError) return <p role="alert" className="p-10 text-destructive">{error.message}</p>;
+  if (!recruiter) return <p className="p-10 text-muted-foreground">Perfil de recrutador indisponível.</p>;
   return <RecruiterProfileForm key={recruiter.id} profile={recruiter} />;
 }
 
 function RecruiterProfileForm({ profile }: { profile: ProfileRow }) {
+  const recruiterTypes = useCatalogItems("RECRUITER_TYPE", true);
   const [saved, setSaved] = useState(false);
-  const update = useActionMutation("update-profile", {
+  const update = useUpdateRecruiterProfile({
     onSuccess: () => setSaved(true),
   });
 
@@ -31,12 +31,11 @@ function RecruiterProfileForm({ profile }: { profile: ProfileRow }) {
     const form = new FormData(e.currentTarget);
     setSaved(false);
     update.mutate({
-      id: profile.id,
-      name: String(form.get("name") ?? ""),
-      phone: String(form.get("phone") ?? ""),
-      organization: String(form.get("organization") ?? ""),
-      sector: String(form.get("sector") ?? ""),
-      bio: String(form.get("bio") ?? ""),
+      organizationName: String(form.get("organization") ?? ""),
+      type: String(form.get("type") ?? ""),
+      description: String(form.get("description") ?? ""),
+      focusArea: String(form.get("focusArea") ?? ""),
+      website: String(form.get("website") ?? ""),
     });
   };
 
@@ -47,24 +46,22 @@ function RecruiterProfileForm({ profile }: { profile: ProfileRow }) {
       <form onSubmit={submit} className="mt-6 grid gap-6 rounded-xl border border-border bg-card p-6">
         <fieldset className="grid gap-4 sm:grid-cols-2">
           <legend className="mb-2 text-base font-semibold text-foreground">Identificação</legend>
-          <div className="grid gap-1.5"><Label htmlFor="name">Nome do responsável</Label><Input id="name" name="name" defaultValue={profile.name} required /></div>
+          <div className="grid gap-1.5"><Label htmlFor="name">Nome</Label><Input id="name" value={profile.name} readOnly disabled /></div>
           <div className="grid gap-1.5"><Label htmlFor="email">E-mail</Label><Input id="email" value={profile.email} readOnly disabled /></div>
-          <div className="grid gap-1.5"><Label htmlFor="organization">Empresa, professor ou liga</Label><Input id="organization" name="organization" defaultValue={profile.organization} /></div>
+          <div className="grid gap-1.5"><Label htmlFor="organization">Vínculo ou organização</Label><Input id="organization" name="organization" defaultValue={profile.organization} required={profile.sector !== "PROFESSOR"} /></div>
           <div className="grid gap-1.5">
-            <Label htmlFor="sector">Tipo de recrutador</Label>
-            <select id="sector" name="sector" defaultValue={profile.sector} className="h-10 rounded-md border border-input bg-background px-3 text-foreground">
+            <Label htmlFor="type">Tipo de recrutador</Label>
+            <select id="type" name="type" defaultValue={profile.sector} className="h-10 rounded-md border border-input bg-background px-3 text-foreground">
               <option value="">Selecione</option>
-              {RECRUITER_TYPES.map((type) => (
-                <option key={type} value={type}>{type}</option>
+              {recruiterTypes.data?.map((type) => (
+                <option key={type.code} value={type.code}>{type.label}{type.active ? "" : " (inativo)"}</option>
               ))}
             </select>
           </div>
-          <div className="grid gap-1.5"><Label htmlFor="phone">Telefone</Label><Input id="phone" name="phone" defaultValue={profile.phone} /></div>
+          <div className="grid gap-1.5"><Label htmlFor="focusArea">Área de atuação</Label><Input id="focusArea" name="focusArea" defaultValue={profile.focusArea} /></div>
+          <div className="grid gap-1.5"><Label htmlFor="website">Site</Label><Input id="website" name="website" type="url" defaultValue={profile.website} /></div>
+          <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="description">Sobre</Label><Textarea id="description" name="description" rows={4} defaultValue={profile.bio} /></div>
         </fieldset>
-        <div className="grid gap-1.5">
-          <Label htmlFor="bio">Sobre a organização</Label>
-          <Textarea id="bio" name="bio" rows={4} defaultValue={profile.bio} />
-        </div>
         <div className="flex items-center gap-4">
           <Button type="submit" disabled={update.isPending}>{update.isPending ? "Salvando..." : "Salvar perfil"}</Button>
           {saved ? <p role="status" className="text-sm text-muted-foreground">Perfil salvo.</p> : null}

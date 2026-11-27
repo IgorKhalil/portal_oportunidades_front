@@ -1,5 +1,7 @@
-import { useActionQuery } from "@agent-native/core/client/hooks";
+import { useStudentProfile } from "@/hooks/use-portal-data";
 import { useState } from "react";
+import { usePortalSession } from "@/hooks/use-portal-session";
+import { profileService } from "@/services/profile-service";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -21,8 +23,9 @@ const FIELDS = [
 type FieldKey = (typeof FIELDS)[number]["key"];
 
 export default function CvGeneratorRoute() {
-  const { data: students } = useActionQuery("list-profiles", { role: "aluno" });
-  const student = students?.[0];
+  const { session } = usePortalSession();
+  const { data: student } = useStudentProfile();
+  const [resumeError, setResumeError] = useState("");
   const [selected, setSelected] = useState<Record<FieldKey, boolean>>({
     name: true, email: true, phone: true, course: true, bio: true, skills: true,
   });
@@ -45,8 +48,18 @@ export default function CvGeneratorRoute() {
             </div>
           ))}
         </fieldset>
-        <Button className="mt-6 w-full" onClick={() => window.print()}>Baixar em PDF</Button>
-        <p className="mt-2 text-xs text-muted-foreground">Use "Salvar como PDF" na janela de impressão.</p>
+        <Button className="mt-6 w-full" onClick={async () => {
+          if (!session?.id) return;
+          setResumeError("");
+          try {
+            const pdf = await profileService.resume(session.id);
+            const url = URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }));
+            const anchor = document.createElement("a"); anchor.href = url; anchor.download = "curriculo.pdf"; anchor.click();
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+          } catch (error) { setResumeError(error instanceof Error ? error.message : "Não foi possível baixar o currículo."); }
+        }}>Baixar PDF completo do perfil</Button>
+        {resumeError ? <p role="alert" className="mt-2 text-sm text-destructive">{resumeError}</p> : null}
+        <Button variant="outline" className="mt-2 w-full" onClick={() => window.print()}>Imprimir pré-visualização</Button>
       </section>
 
       <section aria-label="Pré-visualização do currículo" className="rounded-xl border border-border bg-white p-10 text-slate-800 shadow-sm print:border-0 print:shadow-none">

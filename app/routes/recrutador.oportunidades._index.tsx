@@ -1,4 +1,4 @@
-import { useActionMutation, useActionQuery } from "@agent-native/core/client/hooks";
+import { useCloseOpportunity, useOwnedOpportunities, usePublishOpportunity } from "@/hooks/use-portal-data";
 import { IconArrowsSort } from "@tabler/icons-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
@@ -22,11 +22,10 @@ export function meta() {
 type SortKey = "title" | "deadline" | "status";
 
 export default function RecruiterOpportunitiesRoute() {
-  const { data: opportunities, isLoading, refetch } = useActionQuery("list-opportunities", {});
+  const { data: opportunities, isPending: isLoading, isError, error } = useOwnedOpportunities();
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "deadline", dir: 1 });
-  const close = useActionMutation("set-opportunity-status", {
-    onSuccess: () => refetch(),
-  });
+  const close = useCloseOpportunity();
+  const publish = usePublishOpportunity();
 
   const rows = useMemo(() => {
     const list = [...(opportunities ?? [])];
@@ -60,6 +59,8 @@ export default function RecruiterOpportunitiesRoute() {
 
       {isLoading ? (
         <p className="mt-8 text-muted-foreground">Carregando...</p>
+      ) : isError ? (
+        <p role="alert" className="mt-8 text-destructive">{error.message}</p>
       ) : (
         <div className="mt-6 overflow-x-auto rounded-xl border border-border bg-card">
           <Table>
@@ -99,17 +100,10 @@ export default function RecruiterOpportunitiesRoute() {
                   <TableCell><OpportunityStatusBadge status={opp.status} /></TableCell>
                   <TableCell>
                     <div className="flex flex-wrap gap-2">
-                      <Button asChild variant="outline" size="sm">
-                        <Link to={`/recrutador/oportunidades/${opp.id}/editar`}>Editar</Link>
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={opp.status === "encerrada" || close.isPending}
-                        onClick={() => close.mutate({ id: opp.id, status: "encerrada" })}
-                      >
-                        Encerrar inscrições
-                      </Button>
+                      {opp.status === "rascunho" ? <>
+                        <Button asChild variant="outline" size="sm"><Link to={`/recrutador/oportunidades/${opp.id}/editar`}>Editar</Link></Button>
+                        <Button size="sm" disabled={publish.isPending} onClick={() => publish.mutate(Number(opp.id))}>Publicar</Button>
+                      </> : <Button variant="outline" size="sm" disabled={opp.status !== "aberta" || close.isPending} onClick={() => close.mutate(Number(opp.id))}>Encerrar inscrições</Button>}
                       <Button asChild size="sm">
                         <Link to={`/recrutador/oportunidades/${opp.id}`}>Ver candidatos</Link>
                       </Button>
@@ -122,6 +116,7 @@ export default function RecruiterOpportunitiesRoute() {
         </div>
       )}
       {close.isError ? <p role="alert" className="mt-4 text-sm text-[hsl(var(--ufma-crimson))]">{close.error.message}</p> : null}
+      {publish.isError ? <p role="alert" className="mt-4 text-sm text-[hsl(var(--ufma-crimson))]">{publish.error.message}</p> : null}
     </div>
   );
 }

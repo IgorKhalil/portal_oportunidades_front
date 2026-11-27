@@ -1,98 +1,34 @@
-import { useActionMutation, useActionQuery } from "@agent-native/core/client/hooks";
 import { useState } from "react";
-
-import { ModalityTag } from "@/components/ufma/status-badges";
+import { useAdminPendingRecruiters, useAuthorizeRecruiter } from "@/hooks/use-portal-data";
 import { Button } from "@/components/ui/button";
-import { formatDate, type OpportunityRow } from "@/lib/ufma";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CatalogLabel } from "@/components/ufma/catalog-label";
 
-export function meta() {
-  return [{ title: "Aprovação de oportunidades — UFMA" }];
-}
+export function meta() { return [{ title: "Autorizar recrutadores — UFMA" }]; }
 
-export default function OpportunityApprovalRoute() {
-  const { data: opportunities, isLoading, refetch } = useActionQuery("list-opportunities", {
-    status: "pendente",
-  });
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const pending = opportunities ?? [];
-  const current: OpportunityRow | undefined =
-    pending.find((o) => o.id === selectedId) ?? pending[0];
-
-  const decide = useActionMutation("set-opportunity-status", {
-    onSuccess: () => {
-      setSelectedId(null);
-      refetch();
-    },
-  });
-
-  if (isLoading) return <p className="p-10 text-muted-foreground">Carregando...</p>;
-
-  return (
-    <div className="mx-auto max-w-6xl px-6 py-8">
-      <h1 className="text-2xl font-bold text-foreground">Aprovação de oportunidades</h1>
-      <p className="mt-1 text-muted-foreground">{pending.length} postagem(ns) aguardando análise.</p>
-
-      {pending.length === 0 ? (
-        <p className="mt-8 rounded-xl border border-border bg-card p-6 text-foreground">Nenhuma oportunidade pendente.</p>
-      ) : (
-        <div className="mt-6 grid gap-6 lg:grid-cols-[320px_1fr]">
-          <ul className="grid content-start gap-2" aria-label="Oportunidades pendentes">
-            {pending.map((opp) => (
-              <li key={opp.id}>
-                <button
-                  type="button"
-                  aria-current={current?.id === opp.id}
-                  onClick={() => setSelectedId(opp.id)}
-                  className={`w-full rounded-lg border-2 p-3 text-left ${
-                    current?.id === opp.id ? "border-primary bg-primary/10" : "border-border bg-card"
-                  }`}
-                >
-                  <span className="block font-semibold text-foreground">{opp.title}</span>
-                  <span className="block text-sm text-muted-foreground">{opp.institution}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-
-          {current ? (
-            <article className="grid gap-5 rounded-xl border border-border bg-card p-6">
-              <div className="flex flex-wrap items-center gap-2">
-                <ModalityTag modality={current.modality} />
-                <span className="text-sm text-muted-foreground">Enviada por {current.recruiter}</span>
-              </div>
-              <h2 className="text-xl font-bold text-foreground">{current.title}</h2>
-              <dl className="grid gap-3 sm:grid-cols-3">
-                <div><dt className="text-sm text-muted-foreground">Área</dt><dd className="font-semibold text-foreground">{current.area}</dd></div>
-                <div><dt className="text-sm text-muted-foreground">Prazo</dt><dd className="font-semibold text-foreground">{formatDate(current.deadline)}</dd></div>
-                <div><dt className="text-sm text-muted-foreground">Vagas</dt><dd className="font-semibold text-foreground">{current.slots}</dd></div>
-              </dl>
-              <section className="grid gap-1">
-                <h3 className="font-semibold text-foreground">Descrição</h3>
-                <p className="text-foreground">{current.description}</p>
-              </section>
-              <section className="grid gap-1">
-                <h3 className="font-semibold text-foreground">Etapas propostas</h3>
-                <ol className="list-decimal pl-5 text-foreground">
-                  {current.stages.map((s) => <li key={s.id}>{s.name}</li>)}
-                </ol>
-              </section>
-              <div className="flex flex-wrap gap-3">
-                <Button disabled={decide.isPending} onClick={() => decide.mutate({ id: current.id, status: "aberta" })}>
-                  Aprovar e publicar
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={decide.isPending}
-                  onClick={() => decide.mutate({ id: current.id, status: "encerrada" })}
-                >
-                  Rejeitar
-                </Button>
-              </div>
-              {decide.isError ? <p role="alert" className="text-sm text-[hsl(var(--ufma-crimson))]">{decide.error.message}</p> : null}
-            </article>
-          ) : null}
-        </div>
-      )}
+export default function RecruiterAuthorizationRoute() {
+  const [page, setPage] = useState(0);
+  const pending = useAdminPendingRecruiters(page);
+  const authorize = useAuthorizeRecruiter();
+  return <main className="mx-auto max-w-5xl px-6 py-8">
+    <h1 className="text-2xl font-bold text-foreground">Recrutadores pendentes</h1>
+    <p className="mt-1 text-muted-foreground">Revise as organizações antes de autorizar a publicação de oportunidades.</p>
+    {pending.isPending ? <p className="mt-6 text-muted-foreground">Carregando...</p> : null}
+    {pending.isError ? <p role="alert" className="mt-6 text-destructive">{pending.error.message}</p> : null}
+    {!pending.isPending && !pending.isError && !pending.data?.content.length ? <p className="mt-6 rounded-lg border border-dashed border-border p-6 text-muted-foreground">Não há recrutadores aguardando autorização.</p> : null}
+    <div className="mt-5 grid gap-4 md:grid-cols-2">
+      {(pending.data?.content ?? []).map((recruiter) => <Card key={recruiter.id}>
+        <CardHeader><CardTitle>{recruiter.name}{recruiter.organizationName ? ` — ${recruiter.organizationName}` : ""}</CardTitle></CardHeader>
+        <CardContent className="flex items-center justify-between gap-4">
+          <div><p className="text-sm text-muted-foreground"><CatalogLabel category="RECRUITER_TYPE" code={recruiter.type} /></p><p className="text-xs text-muted-foreground">ID {recruiter.id}</p></div>
+          <Button disabled={authorize.isPending} onClick={() => authorize.mutate(recruiter.id)}>Autorizar</Button>
+        </CardContent>
+      </Card>)}
     </div>
-  );
+    <div className="mt-5 flex gap-2">
+      <Button variant="outline" disabled={page === 0 || pending.isFetching} onClick={() => setPage((value) => value - 1)}>Página anterior</Button>
+      <Button variant="outline" disabled={!pending.data || pending.data.last || pending.isFetching} onClick={() => setPage((value) => value + 1)}>Próxima página</Button>
+    </div>
+    {authorize.isError ? <p role="alert" className="mt-4 text-sm text-destructive">{authorize.error.message}</p> : null}
+  </main>;
 }

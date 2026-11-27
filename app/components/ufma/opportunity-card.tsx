@@ -20,9 +20,6 @@ export function OpportunityCard({ opp }: { opp: OpportunityRow }) {
         <h3 className="text-lg font-semibold leading-snug text-foreground">
           {opp.title}
         </h3>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {opp.institution} · {opp.recruiter}
-        </p>
       </div>
       <ul className="grid gap-2 text-sm text-foreground">
         <li className="flex items-center gap-2">
