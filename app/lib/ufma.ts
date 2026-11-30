@@ -12,6 +12,7 @@ export type OpportunityRow = typeof opportunities.$inferSelect & {
 export type ApplicationRow = typeof applications.$inferSelect;
 export type ProfileRow = typeof profiles.$inferSelect;
 export type FollowedRow = typeof followedOrganizations.$inferSelect;
+export type ModalityRow = { id: string; name: string };
 
 export type DemoRole = "visitante" | "aluno" | "recrutador" | "administrador";
 
@@ -68,6 +69,7 @@ export const NAV_BY_ROLE: Record<DemoRole, { to: string; label: string }[]> = {
   ],
   administrador: [
     { to: "/", label: "Oportunidades" },
+    { to: "/admin/oportunidades", label: "Gerenciar oportunidades" },
     { to: "/admin/oportunidades", label: "Gerenciar oportunidades" },
     { to: "/admin/aprovacao", label: "Aprovações" },
     { to: "/admin/usuarios", label: "Usuários" },

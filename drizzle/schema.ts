@@ -56,3 +56,8 @@ export const profiles = pgTable("profiles", {
   bio: text("bio").notNull().default(""),
   skills: text("skills").notNull().default(""),
 });
+
+export const modalities = pgTable("modalities", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull().unique(),
+});
