@@ -1,4 +1,5 @@
-import { useActionQuery } from "@agent-native/core/client/hooks";
+import { useCancelApplication, useStudentApplications } from "@/hooks/use-portal-data";
+import { useState } from "react";
 import { Link } from "react-router";
 
 import { ApplicationStatusBadge } from "@/components/ufma/status-badges";
@@ -18,14 +19,11 @@ export function meta() {
 }
 
 export default function MyApplicationsRoute() {
-  const { data: students } = useActionQuery("list-profiles", { role: "aluno" });
-  const student = students?.[0];
-  const { data: applications = [], isLoading } = useActionQuery(
-    "list-applications",
-    { candidateEmail: student?.email ?? "" },
-    { enabled: Boolean(student) },
-  );
-  const { data: opportunities = [] } = useActionQuery("list-opportunities", {});
+  const [page, setPage] = useState(0);
+  const query = useStudentApplications(page);
+  const applications = query.data?.items ?? [];
+  const isLoading = query.isPending;
+  const cancel = useCancelApplication();
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-8">
@@ -44,26 +42,32 @@ export default function MyApplicationsRoute() {
           </TableHeader>
           <TableBody>
             {applications.map((app) => {
-              const opp = opportunities.find((o) => o.id === app.opportunityId);
               return (
                 <TableRow key={app.id}>
-                  <TableCell className="font-medium">{opp?.title ?? "Vaga removida"}</TableCell>
-                  <TableCell>{opp?.institution ?? "-"}</TableCell>
+                  <TableCell className="font-medium">{app.opportunity?.title ?? "Oportunidade"}</TableCell>
+                  <TableCell>{app.opportunity?.location ?? "-"}</TableCell>
                   <TableCell>{formatDate(app.createdAt)}</TableCell>
                   <TableCell><ApplicationStatusBadge status={app.status} /></TableCell>
                   <TableCell className="text-right">
-                    <Button asChild variant="ghost" size="sm">
-                      <Link to={`/aluno/candidatura/${app.id}`}>Ver processo</Link>
-                    </Button>
+                    <div className="flex justify-end gap-2">
+                      <Button asChild variant="ghost" size="sm"><Link to={`/aluno/candidatura/${app.id}`}>Ver processo</Link></Button>
+                      <Button variant="outline" size="sm" disabled={cancel.isPending || ["aprovado", "reprovado", "cancelada"].includes(app.status)} onClick={() => cancel.mutate(Number(app.id))}>Cancelar</Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               );
             })}
           </TableBody>
         </Table>
+        {query.isError ? <p role="alert" className="p-4 text-sm text-destructive">{query.error.message}</p> : null}
         {!isLoading && applications.length === 0 ? (
           <p className="p-8 text-center text-muted-foreground">Você ainda não se candidatou a nenhuma vaga.</p>
         ) : null}
+      </div>
+      {cancel.isError ? <p role="alert" className="mt-3 text-sm text-destructive">{cancel.error.message}</p> : null}
+      <div className="mt-4 flex gap-2">
+        <Button variant="outline" disabled={page === 0 || isLoading} onClick={() => setPage((current) => current - 1)}>Página anterior</Button>
+        <Button variant="outline" disabled={!query.data?.hasNext || isLoading} onClick={() => setPage((current) => current + 1)}>Próxima página</Button>
       </div>
     </div>
   );

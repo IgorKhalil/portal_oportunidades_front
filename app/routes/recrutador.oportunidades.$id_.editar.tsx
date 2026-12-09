@@ -1,4 +1,4 @@
-import { useActionMutation, useActionQuery } from "@agent-native/core/client/hooks";
+import { useCatalogItems, useOwnedOpportunities, useUpdateOpportunity } from "@/hooks/use-portal-data";
 import { type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { MODALITIES, type OpportunityRow } from "@/lib/ufma";
+import type { OpportunityRow } from "@/lib/ufma";
 
 export function meta() {
   return [{ title: "Editar oportunidade — UFMA" }];
@@ -14,19 +14,20 @@ export function meta() {
 
 export default function EditOpportunityRoute() {
   const { id = "" } = useParams();
-  const { data: opportunities, isLoading } = useActionQuery("list-opportunities", {});
+  const { data: opportunities, isPending: isLoading } = useOwnedOpportunities();
 
   if (isLoading) return <p className="p-10 text-muted-foreground">Carregando...</p>;
 
-  const opp = opportunities?.find((o) => o.id === id);
+  const opp = opportunities?.find((o) => o.id === id && o.status === "rascunho");
   if (!opp) return <p className="p-10 text-foreground">Oportunidade não encontrada.</p>;
 
   return <EditOpportunityForm key={opp.id} opp={opp} />;
 }
 
 function EditOpportunityForm({ opp }: { opp: OpportunityRow }) {
+  const modalities = useCatalogItems("OPPORTUNITY_MODALITY", true);
   const navigate = useNavigate();
-  const update = useActionMutation("update-opportunity", {
+  const update = useUpdateOpportunity({
     onSuccess: () => navigate("/recrutador/oportunidades"),
   });
 
@@ -35,15 +36,14 @@ function EditOpportunityForm({ opp }: { opp: OpportunityRow }) {
     const form = new FormData(e.currentTarget);
     const text = (key: string) => String(form.get(key) ?? "").trim();
     update.mutate({
-      id: opp.id,
+      id: Number(opp.id),
       title: text("title"),
-      institution: text("institution"),
       modality: text("modality"),
       area: text("area"),
       location: text("location"),
-      deadline: text("deadline"),
+      registrationEndsAt: text("deadline"),
+      registrationStartsAt: text("registrationStartsAt"),
       slots: Number(text("slots")),
-      compensation: text("compensation"),
       description: text("description"),
       requirements: text("requirements"),
     });
@@ -56,7 +56,7 @@ function EditOpportunityForm({ opp }: { opp: OpportunityRow }) {
       </Link>
       <h1 className="mt-3 text-2xl font-bold text-foreground">Editar oportunidade</h1>
       <p className="mt-1 text-muted-foreground">
-        As etapas do processo seletivo não podem ser alteradas aqui, pois as candidaturas dependem delas.
+        A API permite editar somente oportunidades em rascunho.
       </p>
       <form onSubmit={submit} className="mt-6 grid gap-6 rounded-xl border border-border bg-card p-6">
         <fieldset className="grid gap-4 sm:grid-cols-2">
@@ -64,14 +64,6 @@ function EditOpportunityForm({ opp }: { opp: OpportunityRow }) {
           <div className="grid gap-1.5 sm:col-span-2">
             <Label htmlFor="title">Título</Label>
             <Input id="title" name="title" defaultValue={opp.title} required />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="institution">Instituição / unidade</Label>
-            <Input id="institution" name="institution" defaultValue={opp.institution} required />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="area">Área</Label>
-            <Input id="area" name="area" defaultValue={opp.area} required />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="modality">Modalidade</Label>
@@ -82,24 +74,25 @@ function EditOpportunityForm({ opp }: { opp: OpportunityRow }) {
               defaultValue={opp.modality}
               className="h-10 rounded-md border border-input bg-background px-3 text-foreground"
             >
-              {MODALITIES.map((m) => <option key={m} value={m}>{m}</option>)}
+              {(modalities.data ?? []).map((m) => <option key={m.code} value={m.code} disabled={!m.active && m.code !== opp.modality}>{m.label}{m.active ? "" : " (inativa)"}</option>)}
             </select>
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="location">Localização</Label>
             <Input id="location" name="location" defaultValue={opp.location} required />
           </div>
+          <div className="grid gap-1.5"><Label htmlFor="area">Área</Label><Input id="area" name="area" defaultValue={opp.area} /></div>
           <div className="grid gap-1.5">
-            <Label htmlFor="deadline">Prazo de inscrição</Label>
-            <Input id="deadline" name="deadline" type="date" defaultValue={opp.deadline} required />
+            <Label htmlFor="registrationStartsAt">Início das inscrições</Label>
+            <Input id="registrationStartsAt" name="registrationStartsAt" type="date" defaultValue={opp.registrationStartsAt.slice(0, 10)} required />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="deadline">Fim das inscrições</Label>
+            <Input id="deadline" name="deadline" type="date" defaultValue={opp.deadline.slice(0, 10)} required />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="slots">Número de vagas</Label>
             <Input id="slots" name="slots" type="number" min={1} defaultValue={opp.slots} required />
-          </div>
-          <div className="grid gap-1.5 sm:col-span-2">
-            <Label htmlFor="compensation">Bolsa / remuneração</Label>
-            <Input id="compensation" name="compensation" defaultValue={opp.compensation} />
           </div>
         </fieldset>
 

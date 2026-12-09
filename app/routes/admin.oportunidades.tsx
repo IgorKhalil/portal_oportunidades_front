@@ -1,78 +1,54 @@
-import { useActionQuery } from "@agent-native/core/client/hooks";
 import { useState } from "react";
-import { Link } from "react-router";
-
-import { ModalityTag, OpportunityStatusBadge } from "@/components/ufma/status-badges";
+import { useAdminOpportunities, useModerateOpportunity } from "@/hooks/use-portal-data";
+import { OpportunityStatusBadge, ModalityTag } from "@/components/ufma/status-badges";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatDate, OPP_STATUS_LABEL } from "@/lib/ufma";
+import type { OpportunityRow } from "@/lib/ufma";
 
-export function meta() {
-  return [{ title: "Todas as oportunidades — UFMA" }];
-}
-
-const FILTERS = ["todas", "aberta", "pendente", "encerrada"] as const;
+export function meta() { return [{ title: "Gestão de oportunidades — UFMA" }]; }
 
 export default function AdminOpportunitiesRoute() {
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("todas");
-  const { data: opportunities, isLoading } = useActionQuery(
-    "list-opportunities",
-    filter === "todas" ? {} : { status: filter },
-  );
-
-  return (
-    <div className="mx-auto max-w-6xl px-6 py-8">
-      <h1 className="text-2xl font-bold text-foreground">Oportunidades</h1>
-      <p className="mt-1 text-muted-foreground">Visão global de todas as vagas da plataforma.</p>
-
-      <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Filtrar por status">
-        {FILTERS.map((f) => (
-          <Button
-            key={f}
-            variant={filter === f ? "default" : "outline"}
-            aria-pressed={filter === f}
-            onClick={() => setFilter(f)}
-          >
-            {f === "todas" ? "Todas" : OPP_STATUS_LABEL[f]}
-          </Button>
-        ))}
-      </div>
-
-      {isLoading ? (
-        <p className="mt-8 text-muted-foreground">Carregando...</p>
-      ) : (
-        <div className="mt-6 overflow-x-auto rounded-xl border border-border bg-card">
-          <Table>
-            <caption className="sr-only">Oportunidades da plataforma</caption>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Título</TableHead>
-                <TableHead>Instituição</TableHead>
-                <TableHead>Modalidade</TableHead>
-                <TableHead>Prazo</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Gerenciar</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {(opportunities ?? []).map((opp) => (
-                <TableRow key={opp.id}>
-                  <TableCell className="font-semibold text-foreground">{opp.title}</TableCell>
-                  <TableCell>{opp.institution}</TableCell>
-                  <TableCell><ModalityTag modality={opp.modality} /></TableCell>
-                  <TableCell>{formatDate(opp.deadline)}</TableCell>
-                  <TableCell><OpportunityStatusBadge status={opp.status} /></TableCell>
-                  <TableCell>
-                    <Button asChild size="sm" variant="outline">
-                      <Link to={`/recrutador/oportunidades/${opp.id}`}>Gerenciar</Link>
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
-    </div>
-  );
+  const [page, setPage] = useState(0);
+  const [removeTarget, setRemoveTarget] = useState<OpportunityRow | null>(null);
+  const [removedIds, setRemovedIds] = useState<Set<string>>(() => new Set());
+  const opportunities = useAdminOpportunities(page);
+  const moderate = useModerateOpportunity();
+  function remove() {
+    if (!removeTarget) return;
+    const id = removeTarget.id;
+    moderate.mutate({ opportunityId: Number(id), action: "remove" }, { onSuccess: () => { setRemovedIds((current) => new Set(current).add(id)); setRemoveTarget(null); } });
+  }
+  return <main className="mx-auto max-w-6xl px-6 py-8">
+    <h1 className="text-2xl font-bold text-foreground">Gestão de oportunidades</h1>
+    {opportunities.isPending ? <p className="mt-6 text-muted-foreground">Carregando...</p> : null}
+    {opportunities.isError ? <p role="alert" className="mt-6 text-destructive">{opportunities.error.message}</p> : null}
+    {opportunities.data ? <div className="mt-5 overflow-x-auto rounded-xl border border-border bg-card">
+      <Table>
+        <TableHeader><TableRow><TableHead>Oportunidade</TableHead><TableHead>Recrutador</TableHead><TableHead>Modalidade</TableHead><TableHead>Status</TableHead><TableHead>Moderação</TableHead></TableRow></TableHeader>
+        <TableBody>{opportunities.data.content.filter((opportunity: OpportunityRow) => !removedIds.has(opportunity.id)).map((opportunity: OpportunityRow) => <TableRow key={opportunity.id}>
+          <TableCell className="font-medium">{opportunity.title}<span className="block text-xs text-muted-foreground">ID {opportunity.id}</span></TableCell>
+          <TableCell>#{opportunity.recruiterId}</TableCell>
+          <TableCell><ModalityTag modality={opportunity.modality} /></TableCell>
+          <TableCell><OpportunityStatusBadge status={opportunity.status} /></TableCell>
+          <TableCell><div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" disabled={opportunity.status !== "aberta" || moderate.isPending} onClick={() => moderate.mutate({ opportunityId: Number(opportunity.id), action: "close" })}>Encerrar</Button>
+            <Button size="sm" variant="destructive" disabled={moderate.isPending} onClick={() => setRemoveTarget(opportunity)}>Remover</Button>
+          </div></TableCell>
+        </TableRow>)}</TableBody>
+      </Table>
+      {!opportunities.data.content.some((opportunity: OpportunityRow) => !removedIds.has(opportunity.id)) ? <p className="p-6 text-center text-muted-foreground">Nenhuma oportunidade encontrada.</p> : null}
+    </div> : null}
+    {opportunities.data ? <div className="mt-4 flex gap-2">
+      <Button variant="outline" disabled={opportunities.data.first || opportunities.isFetching} onClick={() => setPage((value) => value - 1)}>Página anterior</Button>
+      <Button variant="outline" disabled={opportunities.data.last || opportunities.isFetching} onClick={() => setPage((value) => value + 1)}>Próxima página</Button>
+    </div> : null}
+    {moderate.isError ? <p role="alert" className="mt-4 text-sm text-destructive">{moderate.error.message}</p> : null}
+    <Dialog open={removeTarget !== null} onOpenChange={(open) => !open && setRemoveTarget(null)}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Remover oportunidade?</DialogTitle><DialogDescription>“{removeTarget?.title}” será removida da divulgação.</DialogDescription></DialogHeader>
+        <DialogFooter><Button type="button" variant="outline" onClick={() => setRemoveTarget(null)}>Cancelar</Button><Button type="button" variant="destructive" disabled={moderate.isPending} onClick={remove}>{moderate.isPending ? "Removendo..." : "Confirmar remoção"}</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  </main>;
 }

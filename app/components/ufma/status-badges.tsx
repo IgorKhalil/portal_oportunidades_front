@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { CatalogLabel } from "@/components/ufma/catalog-label";
 import {
   APP_STATUS_LABEL,
   MODALITY_CLASS,
@@ -12,10 +13,10 @@ export function ModalityTag({ modality }: { modality: string }) {
       data-modality={modality}
       className={cn(
         "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold",
-        MODALITY_CLASS[modality],
+        MODALITY_CLASS[modality] ?? "border-border bg-muted text-foreground",
       )}
     >
-      {modality}
+      <CatalogLabel category="OPPORTUNITY_MODALITY" code={modality} />
     </span>
   );
 }

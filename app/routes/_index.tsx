@@ -1,61 +1,83 @@
-import { useActionQuery } from "@agent-native/core/client/hooks";
-import { IconSearch } from "@tabler/icons-react";
-import { useMemo, useState } from "react";
+import { useCatalogItems, usePublicOpportunities } from "@/hooks/use-portal-data";
+import { IconAdjustments, IconSearch } from "@tabler/icons-react";
+import { useState } from "react";
 
 import { OpportunityCard } from "@/components/ufma/opportunity-card";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CatalogLabel } from "@/components/ufma/catalog-label";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
-  MODALITIES,
-  daysUntil,
-  matchesBoolean,
-  similarityScore,
+  type OpportunityRow,
 } from "@/lib/ufma";
+import type { PublicOpportunityFilters } from "@/services/opportunity-service";
+
+type SearchMode = "keywords" | "boolean" | "similarity";
+interface SearchFilters {
+  search: string;
+  searchMode: SearchMode;
+  modality: string;
+  area: string;
+  location: string;
+  period: string;
+}
+const emptyFilters: SearchFilters = {
+  search: "",
+  searchMode: "keywords",
+  modality: "",
+  area: "",
+  location: "",
+  period: "",
+};
 
 export function meta() {
   return [{ title: "Oportunidades — UFMA" }];
 }
 
 export default function PublicOpportunitiesRoute() {
-  const { data: opportunities = [], isLoading } = useActionQuery(
-    "list-opportunities",
-    { status: "aberta" },
-  );
+  const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
+  const [appliedFilters, setAppliedFilters] = useState<SearchFilters>(emptyFilters);
+  const modalityCatalog = useCatalogItems("OPPORTUNITY_MODALITY");
+  const remoteFilters: PublicOpportunityFilters = {
+    cursor: cursors[cursors.length - 1],
+    q: appliedFilters.search.trim() || undefined,
+    modality: appliedFilters.modality || undefined,
+    area: appliedFilters.area.trim() || undefined,
+    location: appliedFilters.location.trim() || undefined,
+  };
+  if (appliedFilters.period) {
+    const start = new Date(); start.setHours(0, 0, 0, 0);
+    const end = new Date(start); end.setDate(end.getDate() + Number(appliedFilters.period)); end.setHours(23, 59, 59, 999);
+    remoteFilters.deadlineFrom = start.toISOString();
+    remoteFilters.deadlineTo = end.toISOString();
+  }
+  const { data, isLoading, isError } = usePublicOpportunities(remoteFilters);
+  const opportunities: OpportunityRow[] = data?.items ?? [];
   const [search, setSearch] = useState("");
   const [modality, setModality] = useState("");
   const [area, setArea] = useState("");
   const [location, setLocation] = useState("");
   const [period, setPeriod] = useState("");
-  const [booleanQuery, setBooleanQuery] = useState("");
-  const [semanticQuery, setSemanticQuery] = useState("");
+  const [searchMode, setSearchMode] = useState<SearchMode>("keywords");
 
-  const results = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    const filtered = opportunities.filter((o) => {
-      const text = `${o.title} ${o.institution} ${o.area} ${o.description} ${o.requirements} ${o.modality}`;
-      if (term && !text.toLowerCase().includes(term)) return false;
-      if (modality && o.modality !== modality) return false;
-      if (area && !o.area.toLowerCase().includes(area.toLowerCase())) return false;
-      if (location && !o.location.toLowerCase().includes(location.toLowerCase())) return false;
-      if (period) {
-        const days = daysUntil(o.deadline);
-        if (days < 0 || days > Number(period)) return false;
-      }
-      return matchesBoolean(text, booleanQuery);
-    });
-    if (!semanticQuery.trim()) return filtered;
-    return filtered
-      .map((o) => ({
-        o,
-        score: similarityScore(
-          `${o.title} ${o.area} ${o.description} ${o.requirements}`,
-          semanticQuery,
-        ),
-      }))
-      .filter((r) => r.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .map((r) => r.o);
-  }, [opportunities, search, modality, area, location, period, booleanQuery, semanticQuery]);
+  function applyFilters() {
+    setAppliedFilters({ search, searchMode, modality, area, location, period });
+    setCursors([undefined]);
+  }
+
+  function clearFilters() {
+    setSearch("");
+    setSearchMode("keywords");
+    setModality("");
+    setArea("");
+    setLocation("");
+    setPeriod("");
+    setAppliedFilters(emptyFilters);
+    setCursors([undefined]);
+  }
+
+  const results = opportunities;
 
   return (
     <div>
@@ -75,15 +97,34 @@ export default function PublicOpportunitiesRoute() {
               Buscar oportunidades
             </Label>
             <div className="flex items-center gap-2 rounded-lg bg-white p-1.5">
-              <IconSearch size={18} className="ml-2 text-muted-foreground" aria-hidden="true" />
-              <input
-                id="search"
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar por título, instituição ou área"
-                className="h-9 flex-1 bg-transparent px-1 text-sm text-slate-900 outline-none"
-              />
+              <button type="button" aria-label="Aplicar busca" title="Aplicar busca" onClick={applyFilters} className="ml-2 rounded-sm text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--ufma-green))]"><IconSearch size={18} aria-hidden="true" /></button>
+              <form className="flex min-w-0 flex-1" onSubmit={(event) => { event.preventDefault(); applyFilters(); }}>
+                <input
+                  id="search"
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={searchMode === "boolean" ? "Ex.: estágio AND (dados OR pesquisa)" : searchMode === "similarity" ? "Descreva o tipo de oportunidade que procura" : "Buscar por título, instituição ou área"}
+                  className="h-9 w-full bg-transparent px-1 text-sm text-slate-900 outline-none"
+                />
+              </form>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button type="button" aria-label={`Modo de busca: ${searchMode === "keywords" ? "palavras-chave" : searchMode === "boolean" ? "booleana" : "similaridade por texto completo"}`} title="Selecionar modo de busca" className="flex h-9 shrink-0 items-center justify-center gap-1 rounded-md px-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--ufma-green))]">
+                    <IconAdjustments size={18} aria-hidden="true" />
+                    <span className="text-xs">{searchMode === "keywords" ? "Termos" : searchMode === "boolean" ? "Booleana" : "Similaridade"}</span>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-[min(22rem,calc(100vw-2rem))] p-2">
+                  <DropdownMenuLabel>Modo de busca</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuRadioGroup value={searchMode} onValueChange={(value) => setSearchMode(value as SearchMode)}>
+                    <DropdownMenuRadioItem value="keywords">Palavras-chave</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="boolean">Busca booleana</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="similarity">Similaridade (texto completo)</DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         </div>
@@ -102,8 +143,8 @@ export default function PublicOpportunitiesRoute() {
                 className="h-10 rounded-md border border-input bg-background px-3 text-sm"
               >
                 <option value="">Todas</option>
-                {MODALITIES.map((m) => (
-                  <option key={m} value={m}>{m}</option>
+                {(modalityCatalog.data ?? []).map((m) => (
+                  <option key={m.code} value={m.code}>{m.label}</option>
                 ))}
               </select>
             </div>
@@ -128,15 +169,9 @@ export default function PublicOpportunitiesRoute() {
                 <option value="90">Próximos 90 dias</option>
               </select>
             </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="f-boolean">Busca booleana</Label>
-              <Input id="f-boolean" value={booleanQuery} onChange={(e) => setBooleanQuery(e.target.value)} placeholder="react AND (estágio OR bolsa)" />
-              <p className="text-xs text-muted-foreground">Use AND, OR e NOT. Ex.: python AND NOT remoto</p>
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="f-semantic">Busca por similaridade</Label>
-              <Input id="f-semantic" value={semanticQuery} onChange={(e) => setSemanticQuery(e.target.value)} placeholder="Ex.: interface acessível" />
-              <p className="text-xs text-muted-foreground">Ordena por proximidade de termos com o seu texto.</p>
+            <div className="grid grid-cols-2 gap-2 border-t border-border pt-4">
+              <Button type="button" onClick={applyFilters}>Aplicar filtros</Button>
+              <Button type="button" variant="outline" onClick={clearFilters}>Limpar</Button>
             </div>
           </div>
         </aside>
@@ -145,10 +180,12 @@ export default function PublicOpportunitiesRoute() {
           <div className="mb-4 flex items-baseline justify-between">
             <h2 id="results-title" className="text-xl font-semibold text-foreground">Oportunidades abertas</h2>
             <p className="text-sm text-muted-foreground" aria-live="polite">
-              {isLoading ? "Carregando..." : `${results.length} encontradas`}
+              {isLoading || !data ? "Carregando..." : `${results.length} nesta página`}
             </p>
           </div>
-          {!isLoading && results.length === 0 ? (
+          {isError ? (
+            <p role="alert" className="rounded-xl border border-border bg-card p-6">Não foi possível carregar as oportunidades. Tente novamente em instantes.</p>
+          ) : !isLoading && data && results.length === 0 ? (
             <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center">
               <p className="font-semibold text-foreground">Nenhuma oportunidade encontrada</p>
               <p className="mt-1 text-sm text-muted-foreground">Ajuste os filtros para ver mais resultados.</p>
@@ -160,6 +197,11 @@ export default function PublicOpportunitiesRoute() {
               ))}
             </div>
           )}
+          <div className="mt-5 flex items-center gap-3">
+            <button className="rounded-md border px-4 py-2 disabled:opacity-50" disabled={cursors.length === 1 || isLoading} onClick={() => setCursors((current) => current.slice(0, -1))}>Página anterior</button>
+            <button className="rounded-md border px-4 py-2 disabled:opacity-50" disabled={!data?.hasNext || !data.nextCursor || isLoading} onClick={() => data?.nextCursor && setCursors((current) => [...current, data.nextCursor!])}>Próxima página</button>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">A busca e os filtros são aplicados no catálogo completo de oportunidades.</p>
         </section>
       </div>
     </div>

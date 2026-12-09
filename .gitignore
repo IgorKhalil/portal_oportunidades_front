@@ -1,5 +1,4 @@
 .react-router/
-.generated/
 
 logs
 *.log
@@ -31,13 +30,6 @@ dist-ssr
 .tmp/
 
 **/data/
-data/pglite/
-data/uploads/
-data/settings.json
-data/.sessions.json
-
 learnings.md
 
 .vercel/
-.agent-native/
-data/*.lock
