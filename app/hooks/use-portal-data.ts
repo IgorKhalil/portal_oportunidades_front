@@ -1,7 +1,8 @@
+import type { CandidateFilters } from "@/services/application-service";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api";
 import { usePortalSession } from "@/hooks/use-portal-session";
-import { applicationService, type Application, type SelectionStage, type StatusHistoryEntry } from "@/services/application-service";
+import { applicationService, type Application, type SelectionPreview, type StatusHistoryEntry } from "@/services/application-service";
 import { administrationService } from "@/services/administration-service";
 import { followingService } from "@/services/following-service";
 import { opportunityService, type Opportunity, type PublicOpportunitySummary } from "@/services/opportunity-service";
@@ -11,7 +12,7 @@ import type { PublicOpportunityFilters } from "@/services/opportunity-service";
 import type { ApplicationRow, FollowedRow, OpportunityRow, ProfileRow } from "@/lib/ufma";
 
 const opportunityStatuses: Record<string, string> = { PUBLISHED: "aberta", CLOSED: "encerrada", DRAFT: "rascunho", PENDING_APPROVAL: "pendente", REJECTED: "rejeitada" };
-const applicationStatuses: Record<string, string> = { SUBMITTED: "enviada", UNDER_REVIEW: "em_analise", APPROVED: "aprovado", REJECTED: "reprovado", CANCELLED: "cancelada" };
+const applicationStatuses: Record<string, string> = { SUBMITTED: "em_analise", UNDER_REVIEW: "em_analise", APPROVED: "aprovado", REJECTED: "reprovado", CANCELLED: "cancelada" };
 
 function mapOpportunity(item: Opportunity | PublicOpportunitySummary): OpportunityRow {
   return {
@@ -45,8 +46,9 @@ function mapApplication(item: Application): ApplicationRow {
     candidate: item.candidate ? { ...item.candidate, experiences: item.candidate.experiences ?? [] } : undefined,
     appliedAt: item.appliedAt,
     createdAt: item.createdAt,
-    stageIndex: 0,
-    status: applicationStatuses[item.status] ?? item.status,
+    selectionStage: item.selectionStage,
+    stageIndex: item.selectionStage === "INTERVIEW" ? 1 : item.selectionStage === "FINALIZED" ? 2 : 0,
+    status: item.selectionStage === "INTERVIEW" && item.status === "UNDER_REVIEW" ? "em_entrevista" : applicationStatuses[item.status] ?? item.status,
     opportunity: item.opportunity,
   };
 }
@@ -140,13 +142,14 @@ export function useStudentProfile() {
   });
 }
 
-export function usePublicStudentProfile(studentId: number) {
-  return useQuery<ProfileRow>({
-    queryKey: ["profile", "public-student", studentId],
-    enabled: typeof window !== "undefined" && studentId > 0,
+export function useCandidateProfile(opportunityId: number, applicationId: number) {
+  const { session, id, status } = useSessionId("RECRUITER");
+  return useQuery({
+    queryKey: ["candidate", id, opportunityId, applicationId],
+    enabled: typeof window !== "undefined" && status !== "loading" && opportunityId > 0 && applicationId > 0,
     queryFn: async () => {
-      const profile: StudentProfile = await profileService.publicStudent(studentId);
-      return { ...profile, role: "aluno", bio: profile.summary ?? "", organization: "", sector: "" };
+      if (!session || !id) throw new ApiError(403, "Entre como recrutador para consultar candidatos.");
+      return applicationService.candidate(id, opportunityId, applicationId);
     },
   });
 }
@@ -217,15 +220,15 @@ export function useStudentApplication(applicationId: number) {
   });
 }
 
-export function useRecruiterApplications(opportunityId: number, page: number, size = 20) {
+export function useRecruiterApplications(opportunityId: number, page: number, size = 20, filters: CandidateFilters = {}) {
   const { session, id, status } = useSessionId("RECRUITER");
   return useQuery({
-    queryKey: ["applications", "recruiter", id, opportunityId, page, size],
+    queryKey: ["applications", "recruiter", id, opportunityId, page, size, filters],
     enabled: typeof window !== "undefined" && status !== "loading" && opportunityId > 0,
     queryFn: async () => {
       if (!session) throw new ApiError(401, "Entre para consultar candidaturas.");
       if (!id) throw new ApiError(403, "Esta área é exclusiva para recrutadores.");
-      const result = await applicationService.listCandidates(id, opportunityId, page, size);
+      const result = await applicationService.listCandidates(id, opportunityId, page, size, filters);
       return { ...result, items: result.items.map(mapApplication) };
     },
   });
@@ -263,24 +266,52 @@ export function useApplicationStatusHistory(opportunityId: number, applicationId
   });
 }
 
-export function useApplicationStages(opportunityId: number, applicationId: number) {
+export function useOpportunitySelection(opportunityId: number) {
   const { session, id, status } = useSessionId("RECRUITER");
-  return useQuery<SelectionStage[]>({
-    queryKey: ["applications", "stages", id, opportunityId, applicationId],
-    enabled: typeof window !== "undefined" && status !== "loading" && opportunityId > 0 && applicationId > 0,
+  return useQuery({
+    queryKey: ["selection", id, opportunityId],
+    enabled: typeof window !== "undefined" && status !== "loading" && opportunityId > 0,
     queryFn: async () => {
-      if (!session || !id) throw new ApiError(401, "Entre como recrutador para consultar as etapas.");
-      return applicationService.listStages(id, opportunityId, applicationId);
+      if (!session || !id) throw new ApiError(403, "Entre como recrutador para acompanhar a seleção.");
+      return applicationService.selection(id, opportunityId);
     },
   });
 }
 
-export function useConfigureApplicationStages(opportunityId: number, applicationId: number) {
-  const { session, id } = useSessionId("RECRUITER");
-  return useWrite(async (stages: { name: string }[]) => {
-    if (!session || !id) throw new ApiError(401, "Entre como recrutador para configurar as etapas.");
-    return applicationService.configureStages(id, opportunityId, applicationId, stages);
-  }, [["applications", "stages", id, opportunityId, applicationId]]);
+export function useCloseRegistrations(opportunityId: number) {
+  const { id } = useSessionId("RECRUITER");
+  return useWrite(async () => {
+    if (!id) throw new ApiError(403, "Entre como recrutador para fechar as inscrições.");
+    return applicationService.closeRegistrations(id, opportunityId);
+  }, [["selection"], ["opportunities"]]);
+}
+
+export function usePreviewSelection(opportunityId: number) {
+  const { id } = useSessionId("RECRUITER");
+  return useMutation({ mutationFn: async (selected: number[]) => {
+    if (!id) throw new ApiError(403, "Entre como recrutador para concluir a etapa.");
+    return applicationService.previewSelection(id, opportunityId, selected);
+  }});
+}
+
+export function useConfirmSelection(opportunityId: number) {
+  const { id } = useSessionId("RECRUITER");
+  return useWrite(async (preview: SelectionPreview) => {
+    if (!id) throw new ApiError(403, "Entre como recrutador para concluir a etapa.");
+    return applicationService.confirmSelection(id, opportunityId, preview.selected.map((item) => item.applicationId), preview.confirmationToken);
+  }, [["selection"], ["applications"], ["opportunities"]]);
+}
+
+export function useStudentSelection(applicationId: number) {
+  const { id, status } = useSessionId("STUDENT");
+  return useQuery({
+    queryKey: ["selection", "student", id, applicationId],
+    enabled: typeof window !== "undefined" && status !== "loading" && applicationId > 0,
+    queryFn: async () => {
+      if (!id) throw new ApiError(403, "Entre como aluno para acompanhar sua candidatura.");
+      return applicationService.studentSelection(id, applicationId);
+    },
+  });
 }
 
 export function useAdminPendingRecruiters(page: number, size = 20) {
@@ -421,15 +452,6 @@ export function useCancelApplication() {
     if (!id) throw new ApiError(403, "Esta operação é exclusiva para alunos.");
     return applicationService.cancel(id, applicationId);
   }, [["applications", "student"]]);
-}
-
-export function useUpdateApplicationStatus() {
-  const { session, id } = useSessionId("RECRUITER");
-  return useWrite(async (input: { opportunityId: number; applicationId: number; status: "UNDER_REVIEW" | "APPROVED" | "REJECTED" }) => {
-    if (!session) throw new ApiError(401, "Entre como recrutador para alterar candidaturas.");
-    if (!id) throw new ApiError(403, "Esta operação é exclusiva para recrutadores.");
-    return applicationService.updateStatus(id, input.opportunityId, input.applicationId, input.status);
-  }, [["applications", "recruiter"]]);
 }
 
 export function useSetRecruiterFollowing() {

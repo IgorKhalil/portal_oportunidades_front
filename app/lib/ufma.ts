@@ -2,11 +2,13 @@ export interface OpportunityRow {
   id: string; recruiterId?: number; title: string; institution: string; recruiter: string; modality: string;
   area: string; location: string; deadline: string; registrationStartsAt: string; slots: number; compensation: string;
   description: string; requirements: string; status: string; createdAt: string;
+  selectionStage?: "REVIEW" | "INTERVIEW" | "FINALIZED"; registrationsClosedAt?: string | null;
   stages: { id: string; opportunityId: string; position: number; name: string }[];
 }
 export interface ApplicationRow {
   id: string; opportunityId: string; studentId: number; candidateName: string; candidateEmail: string;
   course: string; status: string; appliedAt: string; createdAt: string; stageIndex: number;
+  selectionStage?: "REVIEW" | "INTERVIEW" | "FINALIZED";
   candidate?: { name: string; email: string; course?: string; semester?: number; summary?: string; skills?: string; interests?: string; experiences?: { id?: number; organization: string; position: string; description?: string; startDate: string; endDate?: string; current: boolean }[] };
   opportunity?: { id: number; title: string; modality: string; location?: string };
 }
@@ -37,10 +39,11 @@ export const OPP_STATUS_LABEL: Record<string, string> = {
 
 export const APP_STATUS_LABEL: Record<string, string> = {
   enviada: "Enviada",
-  em_analise: "Em Análise",
+  em_analise: "Em análise",
+  em_entrevista: "Entrevista",
   aprovado: "Aprovado",
   reprovado: "Reprovado",
-  cancelada: "Cancelada",
+  cancelada: "Cancelado",
 };
 
 export const PROFILE_ROLE_LABEL: Record<string, string> = {

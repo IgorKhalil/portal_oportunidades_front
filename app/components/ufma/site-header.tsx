@@ -1,4 +1,5 @@
-import { IconLogout, IconUser } from "@tabler/icons-react";
+import { useUnreadNotificationCount } from "@/hooks/use-notifications";
+import { IconBell, IconLogout, IconUser } from "@tabler/icons-react";
 import { NavLink, Link } from "react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -26,6 +27,7 @@ export function SiteHeader() {
   const [logoutError, setLogoutError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
   const contrast = useHighContrast();
+  const unread = useUnreadNotificationCount();
   const profileName = useQuery({
     queryKey: ["profile", "header-name", session?.id, role],
     enabled: Boolean(session && (role === "aluno" || role === "recrutador")),
@@ -71,6 +73,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-3">
+          {session?.roles.includes("STUDENT") ? <Button asChild variant="ghost" size="sm"><Link to="/aluno/notificacoes" aria-label={`Notificações${unread.data ? `: ${unread.data.count} não lidas` : ""}`}><IconBell size={20} aria-hidden="true" /><span className="sr-only">Notificações</span>{unread.data && unread.data.count > 0 ? <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">{unread.data.count > 99 ? "99+" : unread.data.count}</span> : null}</Link></Button> : null}
           {roles.length > 1 && (
             <div className="flex items-center gap-2">
               <Label htmlFor="active-role" className="sr-only">Perfil ativo</Label>

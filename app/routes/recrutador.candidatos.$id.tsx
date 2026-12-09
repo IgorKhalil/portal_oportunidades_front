@@ -1,13 +1,15 @@
-import { Link, useParams } from "react-router";
-import { usePublicStudentProfile } from "@/hooks/use-portal-data";
+import { Link, useParams, useSearchParams } from "react-router";
+import { useCandidateProfile } from "@/hooks/use-portal-data";
 
 export function meta() { return [{ title: "Perfil do candidato — UFMA" }]; }
 
 export default function CandidateProfileRoute() {
   const { id = "" } = useParams();
-  const studentId = /^[1-9]\d*$/.test(id) ? Number(id) : 0;
-  const profile = usePublicStudentProfile(studentId);
-  if (!studentId) return <p className="p-10 text-muted-foreground">Perfil não encontrado.</p>;
+  const [search] = useSearchParams();
+  const opportunityId = Number(search.get("oportunidade"));
+  const applicationId = /^[1-9]\d*$/.test(id) ? Number(id) : 0;
+  const profile = useCandidateProfile(opportunityId, applicationId);
+  if (!applicationId || !Number.isSafeInteger(opportunityId) || opportunityId < 1) return <p className="p-10 text-muted-foreground">Perfil não encontrado.</p>;
   if (profile.isPending) return <p className="p-10 text-muted-foreground">Carregando perfil...</p>;
   if (profile.isError || !profile.data) return <p role="alert" className="p-10 text-destructive">Não foi possível carregar este perfil.</p>;
   const student = profile.data;
@@ -20,7 +22,7 @@ export default function CandidateProfileRoute() {
         <div><dt className="text-sm text-muted-foreground">Curso</dt><dd>{student.course || "Não informado"}</dd></div>
         <div><dt className="text-sm text-muted-foreground">Semestre</dt><dd>{student.semester ?? "Não informado"}</dd></div>
       </dl>
-      {student.bio ? <section className="mt-6"><h2 className="font-semibold">Resumo</h2><p className="mt-1 whitespace-pre-wrap text-muted-foreground">{student.bio}</p></section> : null}
+      {student.summary ? <section className="mt-6"><h2 className="font-semibold">Resumo</h2><p className="mt-1 whitespace-pre-wrap text-muted-foreground">{student.summary}</p></section> : null}
       {student.skills ? <section className="mt-6"><h2 className="font-semibold">Habilidades</h2><p className="mt-1 whitespace-pre-wrap text-muted-foreground">{student.skills}</p></section> : null}
       {student.interests ? <section className="mt-6"><h2 className="font-semibold">Interesses</h2><p className="mt-1 whitespace-pre-wrap text-muted-foreground">{student.interests}</p></section> : null}
       <section className="mt-6">

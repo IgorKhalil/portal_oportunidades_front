@@ -2,13 +2,13 @@ import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 
 const allowedPaths = [
   /^\/auth\/(?:me|csrf|login|logout|register\/(?:student|recruiter))$/,
-  /^\/public\/(?:recruiters|students)\/\d+$/,
+  /^\/public\/recruiters\/\d+$/,
   /^\/catalogs\/(?:OPPORTUNITY_MODALITY|RECRUITER_TYPE)(?:\/[A-Z][A-Z0-9_]*)?$/,
   /^\/admin\/(?:opportunities(?:\/\d+\/moderation(?:\/close)?)?|users(?:\/\d+\/suspension)?|recruiters(?:\/pending|\/\d+\/authorization))$/,
   /^\/opportunities(?:\/\d+(?:\/applications)?)?$/,
-  /^\/students\/\d+\/(?:profile|resume|applications(?:\/\d+(?:\/cancel)?)?|following(?:\/\d+)?)$/,
+  /^\/students\/\d+\/(?:notifications(?:\/(?:unread-count|read-all|\d+\/read))?|profile|resume|applications(?:\/\d+(?:\/(?:cancel|selection))?)?|following(?:\/\d+)?)$/,
   /^\/recruiters\/\d+\/profile$/,
-  /^\/recruiters\/\d+\/opportunities(?:\/\d+(?:\/(?:applications(?:\/\d+(?:\/(?:status|status-history|stages))?)?|publish|close))?)?$/,
+  /^\/recruiters\/\d+\/opportunities(?:\/\d+(?:\/(?:applications(?:\/\d+(?:\/(?:candidate|status-history))?)?|selection(?:\/(?:preview|confirm|registrations\/close))?|publish|close))?)?$/,
 ];
 const csrfHeader = "x-xsrf-token";
 

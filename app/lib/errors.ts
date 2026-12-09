@@ -21,6 +21,14 @@ export function toUserErrorMessage(error: unknown, fallbackStatus = 0): string {
     ? error.status
     : fallbackStatus;
 
+  if (/Semester range must be positive and ordered/i.test(detail)) return "Informe um intervalo de períodos válido, com início menor ou igual ao final.";
+  if (/Candidate filter exceeds/i.test(detail)) return "Nome e curso devem ter no máximo 150 caracteres.";
+  if (/Confirmation expired or candidates changed|Selection is already finalized/i.test(detail))
+    return "A confirmação expirou ou as candidaturas mudaram. Revise a seleção e tente novamente.";
+  if (/Close registrations before concluding review/i.test(detail))
+    return "Feche as inscrições antes de concluir a análise.";
+  if (/Select only active applications in the current stage/i.test(detail))
+    return "Revise sua seleção: somente candidatos ativos desta etapa podem ser selecionados.";
   if (/csrf|xsrf/i.test(detail)) return "Sua solicitação expirou ou não pôde ser validada. Atualize a página e tente novamente.";
   if (detail && !technicalDetails.test(detail) && detail.length <= 220) return detail;
   return statusMessage(status);

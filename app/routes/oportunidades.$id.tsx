@@ -1,3 +1,4 @@
+import { ApiError } from "@/lib/api";
 import { useApplyToOpportunity, useFollowingStatus, usePublicOpportunity, useSetRecruiterFollowing, useStudentApplicationForOpportunity } from "@/hooks/use-portal-data";
 import { usePortalSession } from "@/hooks/use-portal-session";
 import { IconShare } from "@tabler/icons-react";
@@ -16,7 +17,7 @@ export function meta() {
 export default function OpportunityDetailRoute() {
   const { id } = useParams();
   const [copied, setCopied] = useState(false);
-  const { data: opp, isLoading, isError } = usePublicOpportunity(id ?? "");
+  const { data: opp, isLoading, isError, error } = usePublicOpportunity(id ?? "");
   const { session, roles } = usePortalSession();
   const following = useFollowingStatus(opp?.recruiterId);
   const studentApplication = useStudentApplicationForOpportunity(Number(opp?.id ?? 0));
@@ -24,7 +25,7 @@ export default function OpportunityDetailRoute() {
   const apply = useApplyToOpportunity();
 
   if (isLoading || (!opp && !isError)) return <p className="p-10 text-muted-foreground">Carregando...</p>;
-  if (isError) return <p role="alert" className="p-10 text-foreground">Não foi possível carregar a oportunidade.</p>;
+  if (isError) return <p role="alert" className="p-10 text-foreground">{error instanceof ApiError && error.status === 404 ? "Esta oportunidade foi encerrada ou está indisponível." : "Não foi possível carregar a oportunidade."}</p>;
   if (!opp) return <p className="p-10 text-foreground">Oportunidade não encontrada.</p>;
 
   const now = Date.now();
@@ -32,7 +33,7 @@ export default function OpportunityDetailRoute() {
   const endsAt = Date.parse(opp.deadline);
   const applicationWindow = !Number.isFinite(startsAt) || !Number.isFinite(endsAt) || opp.status !== "aberta"
     ? "unavailable"
-    : now < startsAt ? "upcoming" : now > endsAt ? "ended" : "open";
+    : opp.registrationsClosedAt || opp.selectionStage === "INTERVIEW" || opp.selectionStage === "FINALIZED" ? "ended" : now < startsAt ? "upcoming" : now > endsAt ? "ended" : "open";
 
   const share = async () => {
     await navigator.clipboard?.writeText(window.location.href);
@@ -78,7 +79,7 @@ export default function OpportunityDetailRoute() {
           {roles.includes("aluno") ? <Button disabled={apply.isPending || studentApplication.isPending || Boolean(studentApplication.data) || applicationWindow !== "open"} onClick={() => apply.mutate(Number(opp.id))}>{apply.isPending ? "Enviando..." : studentApplication.isPending ? "Verificando candidatura..." : studentApplication.data ? studentApplication.data.status === "cancelada" ? "Candidatura cancelada" : "Você já se candidatou" : applicationWindow === "upcoming" ? "Inscrições ainda não iniciaram" : applicationWindow === "ended" ? "Inscrições encerradas" : applicationWindow === "unavailable" ? "Candidaturas indisponíveis" : "Candidatar-se"}</Button> : null}
           {roles.includes("aluno") && studentApplication.isError ? <p role="alert" className="text-sm text-destructive">Não foi possível verificar se você já se candidatou. Atualize a página e tente novamente.</p> : null}
           {roles.includes("aluno") && applicationWindow === "upcoming" ? <p role="status" className="text-sm text-muted-foreground">As inscrições começam em {formatDate(opp.registrationStartsAt)}.</p> : null}
-          {roles.includes("aluno") && applicationWindow === "ended" ? <p role="status" className="text-sm text-muted-foreground">O prazo de inscrição terminou em {formatDate(opp.deadline)}.</p> : null}
+          {roles.includes("aluno") && applicationWindow === "ended" ? <p role="status" className="text-sm text-muted-foreground">As inscrições desta oportunidade estão encerradas.</p> : null}
           {roles.includes("aluno") && opp.recruiterId ? <Button variant="outline" disabled={toggleFollowing.isPending || following.isLoading} onClick={() => toggleFollowing.mutate({ recruiterId: opp.recruiterId!, following: !following.data?.following })}>{following.data?.following ? "Deixar de seguir recrutador" : "Seguir recrutador"}</Button> : null}
           {apply.isError ? <p role="alert" className="text-sm text-destructive">{apply.error.message}</p> : null}
           {toggleFollowing.isError ? <p role="alert" className="text-sm text-destructive">{toggleFollowing.error.message}</p> : null}

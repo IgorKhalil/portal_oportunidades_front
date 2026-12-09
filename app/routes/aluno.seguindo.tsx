@@ -14,6 +14,7 @@ export default function FollowingRoute() {
   return (
     <main className="mx-auto max-w-6xl px-6 py-8">
       <h1 className="text-2xl font-bold text-foreground">Recrutadores seguidos</h1>
+      <p className="mt-2 text-sm text-muted-foreground">Seguir ativa os avisos de novas oportunidades nas suas notificações. Ao deixar de seguir, você deixa de receber novos avisos; os anteriores são preservados.</p>
       {following.isPending ? <p className="mt-6 text-sm text-muted-foreground">Carregando...</p> : null}
       {following.isError ? <p role="alert" className="mt-6 rounded-lg border border-dashed border-border p-5 text-sm text-muted-foreground">{following.error.message}</p> : null}
       {!following.isPending && !following.isError && followed.length === 0 ? <p className="mt-6 rounded-lg border border-dashed border-border p-6 text-muted-foreground">Você ainda não segue recrutadores.</p> : null}

@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
-export interface Opportunity { id: number; recruiterId: number; title: string; description: string; requirements?: string; modality: string; area?: string; location?: string; vacancyCount: number; registrationStartsAt: string; registrationEndsAt: string; status: string; createdAt: string }
-export interface PublicOpportunitySummary { id: number; recruiterId: number; title: string; modality: string; area?: string; location?: string; vacancyCount: number; registrationStartsAt: string; registrationEndsAt: string; status: string; createdAt: string }
+export interface Opportunity { id: number; recruiterId: number; title: string; description: string; requirements?: string; modality: string; area?: string; location?: string; vacancyCount: number; registrationStartsAt: string; registrationEndsAt: string; status: string; selectionStage?: "REVIEW" | "INTERVIEW" | "FINALIZED"; registrationsClosedAt?: string | null; createdAt: string }
+export interface PublicOpportunitySummary { id: number; recruiterId: number; title: string; modality: string; area?: string; location?: string; vacancyCount: number; registrationStartsAt: string; registrationEndsAt: string; status: string; selectionStage?: "REVIEW" | "INTERVIEW" | "FINALIZED"; registrationsClosedAt?: string | null; createdAt: string }
 export interface PublicOpportunityFilters { cursor?: string; limit?: number; q?: string; modality?: string; location?: string; area?: string; deadlineFrom?: string; deadlineTo?: string }
 export interface OpportunityPage { items: PublicOpportunitySummary[]; nextCursor?: string | null; hasNext: boolean }
 export const opportunityService = {
